@@ -23,7 +23,7 @@ tests/HealthHub.Tests/        xUnit service tests
 - Node.js 22 or later and npm
 - PostgreSQL 15 or later
 
-Create a local PostgreSQL database (for example, in `psql`):
+Create a PostgreSQL database (for example, in `psql`) or configure your hosted PostgreSQL database:
 
 ```sql
 CREATE DATABASE hospitalhub;
@@ -32,7 +32,7 @@ CREATE DATABASE hospitalhub;
 Set the local connection string and secrets from PowerShell in the repository root. The seeded admin username is `admin`; choose its password here so no credential is committed to source control. Use a JWT key of at least 32 characters.
 
 ```powershell
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=hospitalhub;Username=postgres;Password=YOUR_LOCAL_POSTGRES_PASSWORD"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=YOUR_POSTGRES_HOST;Port=5432;Database=hospitalhub;Username=YOUR_USERNAME;Password=YOUR_PASSWORD;SSL Mode=Require;Channel Binding=Require"
 dotnet user-secrets set "Admin:UserName" "admin"
 dotnet user-secrets set "Admin:Password" "YOUR_ADMIN_PASSWORD"
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -43,7 +43,13 @@ $rng.Dispose()
 dotnet user-secrets set "JwtConfig:Key" $jwtSecret
 ```
 
-The default development connection in `appsettings.Development.json` assumes PostgreSQL is configured for local passwordless access. User-secrets override it for a password protected local instance. Roles and sample departments are seeded on startup; the admin account is seeded when `Admin:Password` is set.
+For a hosted PostgreSQL database such as Neon, set Npgsql's key/value connection string. Do not put a full `postgresql://...` URI after `Host=`. Copy the host, database, username, and password from the provider's connection details:
+
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=YOUR_NEON_HOST;Database=YOUR_DATABASE;Username=YOUR_USERNAME;Password=YOUR_PASSWORD;SSL Mode=Require;Channel Binding=Require"
+```
+
+There is no localhost connection-string fallback: the API and EF Core tooling require an explicitly configured PostgreSQL connection. In Development, both read the project's user-secrets; other environments can use `ConnectionStrings__DefaultConnection`. Roles and sample departments are seeded on startup; the admin account is seeded when `Admin:Password` is set.
 
 ## Run the API
 
@@ -55,7 +61,7 @@ dotnet tool run dotnet-ef database update
 dotnet run
 ```
 
-The API listens on `http://localhost:5174`; Swagger is at `/swagger`. The app also applies pending migrations and seeds reference data at startup. Serilog writes to the console and `logs/`. After pulling a schema change, restart the API to apply pending migrations.
+The EF Core design-time factory loads the same JSON files, Development user-secrets, and environment variables as the API. For local commands it defaults to Development unless `DOTNET_ENVIRONMENT` or `ASPNETCORE_ENVIRONMENT` is set. The API listens on `http://localhost:5174`; Swagger is at `/swagger`. The app also applies pending migrations and seeds reference data at startup, and exits with an error if initialization fails. Serilog writes to the console and `logs/`. After pulling a schema change, restart the API to apply pending migrations.
 
 ## Run Angular
 

@@ -32,8 +32,9 @@ builder.Host.UseSerilog();
 // Add services to the container.
 builder.Services.AddRazorPages();
 builder.Services.AddHttpContextAccessor();
+var databaseConnection = DatabaseConnectionConfiguration.GetConnectionStringBuilder(builder.Configuration);
 builder.Services.AddDbContext<ApplicationDbContext>(option => option
-    .UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+    .UseNpgsql(databaseConnection.ConnectionString)
     .UseSnakeCaseNamingConvention());
 builder.Services.AddCors(options => options.AddPolicy("AngularDev", policy =>
     policy.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
@@ -104,7 +105,8 @@ using (var scope = app.Services.CreateScope())
     catch (Exception ex)
     {
         var log = service.GetRequiredService<ILogger<Program>>();
-        log.LogError(ex, "Can't able to create data");
+        log.LogCritical(ex, "Database initialization failed. Verify the database connection configuration and connectivity.");
+        throw;
     }
 }
 app.UseMiddleware<ApiExceptionMiddleware>();
