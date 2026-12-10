@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("HealthHub")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+596557943e32654b4e15e9b8787294bda87fdef8")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+61614cb51e3633d22b4f58f6410e98afc0fbe0bd")]
 [assembly: System.Reflection.AssemblyProductAttribute("HealthHub")]
 [assembly: System.Reflection.AssemblyTitleAttribute("HealthHub")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

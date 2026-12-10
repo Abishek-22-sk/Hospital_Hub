@@ -10,6 +10,8 @@ public sealed class ApplicationDbContext : DbContext
     { _httpContextAccessor = httpContextAccessor; }
 
     public DbSet<UserAccount> UserAccounts => Set<UserAccount>();
+    public DbSet<UserSettings> UserSettings => Set<UserSettings>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<Patient> Patients => Set<Patient>();
@@ -28,11 +30,17 @@ public sealed class ApplicationDbContext : DbContext
         base.OnModelCreating(modelBuilder);
         modelBuilder.Entity<UserAccount>().HasIndex(x => x.UserName).IsUnique();
         modelBuilder.Entity<UserAccount>().HasIndex(x => x.Email).IsUnique();
+        modelBuilder.Entity<UserSettings>().HasIndex(x => x.UserId).IsUnique();
+        modelBuilder.Entity<UserSettings>().HasOne(x => x.User).WithOne().HasForeignKey<UserSettings>(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<UserSettings>().Property(x => x.SettingsJson).HasColumnType("jsonb");
         modelBuilder.Entity<Role>().HasIndex(x => x.Name).IsUnique();
         modelBuilder.Entity<UserRole>().HasKey(x => new { x.UserId, x.RoleId });
         modelBuilder.Entity<UserRole>().HasQueryFilter(x => !x.Role.IsDeleted && !x.User.IsDeleted);
         modelBuilder.Entity<Patient>().HasIndex(x => x.Mrn).IsUnique();
         modelBuilder.Entity<Patient>().HasIndex(x => new { x.Name, x.Phone });
+        modelBuilder.Entity<Patient>().Property(x => x.Gender).HasConversion<string>().HasMaxLength(20);
+        modelBuilder.Entity<Patient>().ToTable(table => table.HasCheckConstraint(
+            "ck_patients_gender", "gender IN ('Male', 'Female', 'Transgender')"));
         modelBuilder.Entity<Department>().HasIndex(x => x.Name).IsUnique();
         modelBuilder.Entity<Doctor>().Property(x => x.ConsultationFee).HasPrecision(12, 2);
         modelBuilder.Entity<Appointment>().HasIndex(x => new { x.DoctorId, x.StartsAt }).IsUnique().HasFilter("status IN (0, 1)");
@@ -60,7 +68,8 @@ public sealed class ApplicationDbContext : DbContext
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         var now = DateTime.UtcNow;
-        foreach (var entry in ChangeTracker.Entries<AuditedEntity>())
+        var tracked = ChangeTracker.Entries<AuditedEntity>().Where(entry => entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToArray();
+        foreach (var entry in tracked)
         {
             if (entry.State == EntityState.Added)
             {
@@ -69,6 +78,26 @@ public sealed class ApplicationDbContext : DbContext
             }
             if (entry.State == EntityState.Modified) entry.Entity.UpdatedAt = now;
         }
-        return base.SaveChangesAsync(cancellationToken);
+        return SaveChangesWithAuditAsync(tracked, cancellationToken);
+    }
+
+    private async Task<int> SaveChangesWithAuditAsync(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry<AuditedEntity>[] tracked, CancellationToken cancellationToken)
+    {
+        var events = tracked.Select(entry => new { Entry = entry, State = entry.State, Fields = entry.State == EntityState.Modified
+            ? entry.Properties.Where(property => property.IsModified && property.Metadata.Name is not ("UpdatedAt" or "CreatedAt")).Select(property => property.Metadata.Name).ToArray()
+            : Array.Empty<string>() }).ToArray();
+        var result = await base.SaveChangesAsync(cancellationToken);
+        var actor = _httpContextAccessor?.HttpContext?.User.Identity?.Name ?? "system";
+        var auditRows = events.Select(change => new AuditLog
+        {
+            Actor = actor,
+            Action = change.State == EntityState.Added ? "Created" : change.Entry.Entity.IsDeleted ? "Deleted" : "Updated",
+            EntityName = change.Entry.Metadata.ClrType.Name,
+            EntityId = change.Entry.Entity.Id,
+            ChangedFieldsJson = System.Text.Json.JsonSerializer.Serialize(change.State == EntityState.Added ? new[] { "*" } : change.Fields),
+            ChangedAt = DateTime.UtcNow
+        }).ToArray();
+        if (auditRows.Length > 0) { AuditLogs.AddRange(auditRows); await base.SaveChangesAsync(cancellationToken); }
+        return result;
     }
 }

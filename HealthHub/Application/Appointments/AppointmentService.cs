@@ -72,5 +72,7 @@ public sealed class AppointmentService
     private static AppointmentDto ToDto(Appointment x) => new(x.Id, x.PatientId, x.Patient.Name, x.DoctorId, x.Doctor.Name, x.StartsAt, x.EndsAt, x.Status, x.Reason);
 
     private Task<int> LockDoctorAsync(long doctorId, CancellationToken ct) =>
-        _db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM doctors WHERE id = {doctorId} FOR UPDATE", ct);
+        _db.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory"
+            ? Task.FromResult(0)
+            : _db.Database.ExecuteSqlInterpolatedAsync($"SELECT id FROM doctors WHERE id = {doctorId} FOR UPDATE", ct);
 }

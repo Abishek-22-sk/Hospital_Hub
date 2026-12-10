@@ -27,6 +27,7 @@ public sealed class UserService
         var user = new UserAccount { UserName = input.UserName.Trim(), Email = input.Email.Trim(), IsActive = true };
         user.PasswordHash = _hasher.HashPassword(user, input.Password);
         user.UserRoles.Add(new UserRole { Role = role, User = user });
+        _db.UserSettings.Add(new UserSettings { User = user, SettingsJson = """{"theme":"system","accent":"Teal","fontSize":"M","density":"comfortable","sidebarCollapsed":false,"dateFormat":"dd/MM/yyyy","timeFormat":"12h","currency":"INR","language":"en","hospital":{"name":"Hospital Hub","logo":"","address":"","phone":"","invoiceHeader":"","invoiceFooter":""}}""" });
         _db.UserAccounts.Add(user);
         await _db.SaveChangesAsync(ct);
         return (ToDto(user), null);

@@ -22,7 +22,7 @@ public sealed class PatientInputValidator : AbstractValidator<PatientInput>
     public PatientInputValidator()
     {
         RuleFor(x => x.Name).NotEmpty().MaximumLength(160);
-        RuleFor(x => x.Gender).NotEmpty().MaximumLength(30);
+        RuleFor(x => x.Gender).NotNull().IsInEnum();
         RuleFor(x => x.Phone).NotEmpty().MaximumLength(30);
         RuleFor(x => x.Email).EmailAddress().When(x => !string.IsNullOrWhiteSpace(x.Email));
         RuleFor(x => x.DateOfBirth).LessThanOrEqualTo(DateOnly.FromDateTime(DateTime.UtcNow)).When(x => x.DateOfBirth.HasValue);
@@ -36,7 +36,7 @@ public sealed class AppointmentInputValidator : AbstractValidator<AppointmentInp
         RuleFor(x => x.PatientId).GreaterThan(0);
         RuleFor(x => x.DoctorId).GreaterThan(0);
         RuleFor(x => x.EndsAt).GreaterThan(x => x.StartsAt);
-        RuleFor(x => x.StartsAt).Must(value => value > DateTime.UtcNow.AddMinutes(-1)).WithMessage("Appointment start must be in the future.");
+        RuleFor(x => x.StartsAt).Must(value => value > DateTime.UtcNow).WithMessage("Appointment start must be in the future.");
     }
 }
 

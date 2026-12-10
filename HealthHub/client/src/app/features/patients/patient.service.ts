@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
-export interface Patient { id: number; mrn: string; name: string; gender: string; dateOfBirth?: string | null; phone: string; email?: string | null; address?: string | null; bloodGroup?: string | null; emergencyContact?: string | null; allergies?: string | null; }
+export type PatientGender = 'Male' | 'Female' | 'Transgender';
+export interface Patient { id: number; mrn: string; name: string; gender: PatientGender; dateOfBirth?: string | null; phone: string; email?: string | null; address?: string | null; bloodGroup?: string | null; emergencyContact?: string | null; allergies?: string | null; }
 export interface PatientPage { items: Patient[]; page: number; pageSize: number; totalCount: number; }
 @Injectable({ providedIn: 'root' })
 export class PatientService {

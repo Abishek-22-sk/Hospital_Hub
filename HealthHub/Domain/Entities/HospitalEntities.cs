@@ -14,10 +14,30 @@ public sealed class UserAccount : AuditedEntity
     public string UserName { get; set; } = "";
     public string Email { get; set; } = "";
     public string PasswordHash { get; set; } = "";
+    public string? DisplayName { get; set; }
+    public string? AvatarDataUrl { get; set; }
     public bool IsActive { get; set; } = true;
     public string? RefreshToken { get; set; }
     public DateTime? RefreshTokenExpiresAt { get; set; }
     public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
+}
+
+public sealed class UserSettings : AuditedEntity
+{
+    public long UserId { get; set; }
+    public UserAccount User { get; set; } = null!;
+    public string SettingsJson { get; set; } = "{}";
+}
+
+public sealed class AuditLog
+{
+    public long Id { get; set; }
+    public string Actor { get; set; } = "system";
+    public string Action { get; set; } = "";
+    public string EntityName { get; set; } = "";
+    public long EntityId { get; set; }
+    public string ChangedFieldsJson { get; set; } = "[]";
+    public DateTime ChangedAt { get; set; } = DateTime.UtcNow;
 }
 
 public sealed class Role : AuditedEntity
@@ -38,7 +58,7 @@ public sealed class Patient : AuditedEntity
 {
     public string Mrn { get; set; } = "";
     public string Name { get; set; } = "";
-    public string Gender { get; set; } = "";
+    public PatientGender Gender { get; set; }
     public DateOnly? DateOfBirth { get; set; }
     public string Phone { get; set; } = "";
     public string? Email { get; set; }
@@ -47,6 +67,8 @@ public sealed class Patient : AuditedEntity
     public string? EmergencyContact { get; set; }
     public string? Allergies { get; set; }
 }
+
+public enum PatientGender { Male, Female, Transgender }
 
 public sealed class Department : AuditedEntity
 {

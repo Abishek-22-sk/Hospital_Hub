@@ -1,5 +1,6 @@
 using HealthHub;
 using HealthHub.Application.Patients;
+using HealthHub.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace HealthHub.Tests;
@@ -12,7 +13,7 @@ public sealed class PatientServiceTests
         await using var db = CreateContext();
         var service = new PatientService(db);
 
-        var patient = await service.CreateAsync(new PatientInput { Name = "Maya Patel", Gender = "Female", Phone = "5550101" }, CancellationToken.None);
+        var patient = await service.CreateAsync(new PatientInput { Name = "Maya Patel", Gender = PatientGender.Female, Phone = "5550101" }, CancellationToken.None);
 
         Assert.StartsWith("HH-", patient.Mrn);
         Assert.Equal("Maya Patel", patient.Name);
@@ -24,8 +25,8 @@ public sealed class PatientServiceTests
     {
         await using var db = CreateContext();
         db.Patients.AddRange(
-            new HealthHub.Domain.Entities.Patient { Mrn = "HH-000000000001", Name = "Asha Rao", Gender = "Female", Phone = "5550111" },
-            new HealthHub.Domain.Entities.Patient { Mrn = "HH-000000000002", Name = "Sam Lee", Gender = "Male", Phone = "5550222", IsDeleted = true });
+            new Patient { Mrn = "HH-000000000001", Name = "Asha Rao", Gender = PatientGender.Female, Phone = "5550111" },
+            new Patient { Mrn = "HH-000000000002", Name = "Sam Lee", Gender = PatientGender.Male, Phone = "5550222", IsDeleted = true });
         await db.SaveChangesAsync();
 
         var page = await new PatientService(db).SearchAsync("5550111", 1, 10, "name", false, CancellationToken.None);

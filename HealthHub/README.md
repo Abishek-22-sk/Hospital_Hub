@@ -35,7 +35,11 @@ Set the local connection string and secrets from PowerShell in the repository ro
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=hospitalhub;Username=postgres;Password=YOUR_LOCAL_POSTGRES_PASSWORD"
 dotnet user-secrets set "Admin:UserName" "admin"
 dotnet user-secrets set "Admin:Password" "YOUR_ADMIN_PASSWORD"
-$jwtSecret = [Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$jwtBytes = New-Object byte[] 48
+$rng.GetBytes($jwtBytes)
+$jwtSecret = [Convert]::ToBase64String($jwtBytes)
+$rng.Dispose()
 dotnet user-secrets set "JwtConfig:Key" $jwtSecret
 ```
 
@@ -51,7 +55,7 @@ dotnet tool run dotnet-ef database update
 dotnet run
 ```
 
-The API listens on `http://localhost:5174`; Swagger is at `/swagger`. The app also applies pending migrations and seeds reference data at startup. Serilog writes to the console and `logs/`.
+The API listens on `http://localhost:5174`; Swagger is at `/swagger`. The app also applies pending migrations and seeds reference data at startup. Serilog writes to the console and `logs/`. After pulling a schema change, restart the API to apply pending migrations.
 
 ## Run Angular
 
@@ -64,6 +68,8 @@ npm start
 ```
 
 Open `http://localhost:4200`. The API URL is in `client/src/environments/environment.ts`; the development server URL is allowed by the API CORS policy.
+
+Settings are available from the sidebar and account menu. Appearance and regional preferences apply immediately and are saved locally; signed-in preferences and profile changes are also stored by the API. New installations apply the `user_settings` and audit log migrations on API startup. Reports and the audit log are role-restricted. Patient and appointment spreadsheets export as Excel-compatible `.xls` files; PDF actions open the browser print dialog.
 
 ## Tests and builds
 

@@ -4,8 +4,9 @@ using Microsoft.EntityFrameworkCore;
 namespace HealthHub.Application.Dashboard;
 
 public sealed record DailyAppointmentCount(DateOnly Date, int Count);
+public sealed record RecentAppointmentDto(long Id, string PatientName, string DoctorName, DateTime StartsAt, AppointmentStatus Status);
 public sealed record DashboardDto(int AppointmentsToday, int TotalPatients, int PendingBills, decimal RevenueToday,
-    IReadOnlyCollection<DailyAppointmentCount> AppointmentsLastSevenDays);
+    IReadOnlyCollection<DailyAppointmentCount> AppointmentsLastSevenDays, IReadOnlyCollection<RecentAppointmentDto> RecentAppointments);
 
 public sealed class DashboardService
 {
@@ -29,6 +30,9 @@ public sealed class DashboardService
             var count = grouped.FirstOrDefault(x => DateOnly.FromDateTime(x.Date) == date)?.Count ?? 0;
             return new DailyAppointmentCount(date, count);
         }).ToArray();
-        return new DashboardDto(appointmentsToday, patients, pending, revenue, counts);
+        var recent = await _db.Appointments.AsNoTracking().Include(x => x.Patient).Include(x => x.Doctor)
+            .OrderByDescending(x => x.StartsAt).Take(5)
+            .Select(x => new RecentAppointmentDto(x.Id, x.Patient.Name, x.Doctor.Name, x.StartsAt, x.Status)).ToArrayAsync(ct);
+        return new DashboardDto(appointmentsToday, patients, pending, revenue, counts, recent);
     }
 }

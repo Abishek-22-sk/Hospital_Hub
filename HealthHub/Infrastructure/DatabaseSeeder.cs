@@ -44,5 +44,12 @@ public static class DatabaseSeeder
                 new Department { Name = "Cardiology" });
             await db.SaveChangesAsync();
         }
+
+        var settingsUserIds = await db.UserSettings.Select(settings => settings.UserId).ToListAsync();
+        var missingSettings = await db.UserAccounts.Where(user => !settingsUserIds.Contains(user.Id)).Select(user => user.Id).ToListAsync();
+        db.UserSettings.AddRange(missingSettings.Select(userId => new UserSettings { UserId = userId, SettingsJson = DefaultSettings }));
+        if (missingSettings.Count > 0) await db.SaveChangesAsync();
     }
+
+    private const string DefaultSettings = """{"theme":"system","accent":"Teal","fontSize":"M","density":"comfortable","sidebarCollapsed":false,"dateFormat":"dd/MM/yyyy","timeFormat":"12h","currency":"INR","language":"en","hospital":{"name":"Hospital Hub","logo":"","address":"","phone":"","invoiceHeader":"","invoiceFooter":""}}""";
 }

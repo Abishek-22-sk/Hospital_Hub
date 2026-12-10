@@ -34,7 +34,7 @@ public sealed class PatientService
 
     public async Task<PatientDto> CreateAsync(PatientInput input, CancellationToken ct)
     {
-        var patient = new Patient { Mrn = $"HH-{Guid.NewGuid():N}"[..15].ToUpperInvariant() };
+        var patient = new Patient { Mrn = $"HH-{Guid.NewGuid():N}".ToUpperInvariant() };
         Apply(patient, input);
         _db.Patients.Add(patient);
         await _db.SaveChangesAsync(ct);
@@ -61,7 +61,7 @@ public sealed class PatientService
 
     private static void Apply(Patient target, PatientInput source)
     {
-        target.Name = source.Name.Trim(); target.Gender = source.Gender.Trim(); target.DateOfBirth = source.DateOfBirth;
+        target.Name = source.Name.Trim(); target.Gender = source.Gender!.Value; target.DateOfBirth = source.DateOfBirth;
         target.Phone = source.Phone.Trim(); target.Email = source.Email?.Trim(); target.Address = source.Address?.Trim();
         target.BloodGroup = source.BloodGroup?.Trim(); target.EmergencyContact = source.EmergencyContact?.Trim(); target.Allergies = source.Allergies?.Trim();
     }

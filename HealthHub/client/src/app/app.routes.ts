@@ -11,7 +11,10 @@ export const routes: Routes = [
     { path: 'appointments', canActivate: [authGuard], loadComponent: () => import('./features/appointments/appointments.component').then(m => m.AppointmentsComponent), data: { roles: ['Admin', 'Doctor', 'Receptionist'] } },
     { path: 'consultations', canActivate: [authGuard], loadComponent: () => import('./features/consultations/consultations.component').then(m => m.ConsultationsComponent), data: { roles: ['Admin', 'Doctor'] } },
     { path: 'billing', canActivate: [authGuard], loadComponent: () => import('./features/billing/billing.component').then(m => m.BillingComponent), data: { roles: ['Admin', 'Billing', 'Receptionist'] } },
-    { path: 'users', canActivate: [authGuard], loadComponent: () => import('./features/users/users.component').then(m => m.UsersComponent), data: { roles: ['Admin'] } }
+    { path: 'users', canActivate: [authGuard], loadComponent: () => import('./features/users/users.component').then(m => m.UsersComponent), data: { roles: ['Admin'] } },
+    { path: 'settings', canActivate: [authGuard], loadComponent: () => import('./features/settings/settings.component').then(m => m.SettingsComponent) },
+    { path: 'reports', canActivate: [authGuard], loadComponent: () => import('./features/reports/reports.component').then(m => m.ReportsComponent), data: { roles: ['Admin', 'Billing'] } },
+    { path: 'audit-log', canActivate: [authGuard], loadComponent: () => import('./features/audit-log/audit-log.component').then(m => m.AuditLogComponent), data: { roles: ['Admin'] } }
   ] },
   { path: '**', redirectTo: '' }
 ];
