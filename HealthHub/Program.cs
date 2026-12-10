@@ -1,27 +1,80 @@
 using System.Text;
 using HealthHub;
-using HealthHub.Component;
-using HealthHub.Repository;
-using HealthHub.Service;
+using HealthHub.Infrastructure;
+using HealthHub.Application.Auth;
+using HealthHub.Application.Patients;
+using HealthHub.Application.Validation;
+using HealthHub.Application.Staff;
+using HealthHub.Application.Appointments;
+using HealthHub.Application.Consultations;
+using HealthHub.Application.Billing;
+using HealthHub.Application.Dashboard;
+using HealthHub.Application.Users;
+using HealthHub.Api.Middleware;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .WriteTo.Console()
+    .WriteTo.File("logs/healthhub-.log", rollingInterval: RollingInterval.Day)
+    .CreateLogger();
+builder.Host.UseSerilog();
+
 // Add services to the container.
 builder.Services.AddRazorPages();
-builder.Services.AddDbContext<ApplicationDbContext>(option => option.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-builder.Services.AddControllersWithViews();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddDbContext<ApplicationDbContext>(option => option
+    .UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+    .UseSnakeCaseNamingConvention());
+builder.Services.AddCors(options => options.AddPolicy("AngularDev", policy =>
+    policy.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddControllersWithViews().AddJsonOptions(options =>
+    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-builder.Services.AddScoped<HospitalService>();
-builder.Services.AddScoped<HospitalRepository>();
-builder.Services.AddScoped<DoctorService>();
-builder.Services.AddScoped<CommonRegex>();
-builder.Services.AddScoped<DoctorRepository>();
-builder.Services.AddScoped<JwtService>();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+    {
+        Name = "Authorization", Type = Microsoft.OpenApi.Models.SecuritySchemeType.Http,
+        Scheme = "bearer", BearerFormat = "JWT", In = Microsoft.OpenApi.Models.ParameterLocation.Header
+    });
+    options.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
+    {
+        { new Microsoft.OpenApi.Models.OpenApiSecurityScheme { Reference = new Microsoft.OpenApi.Models.OpenApiReference { Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme, Id = "Bearer" } }, Array.Empty<string>() }
+    });
+});
+var configuredJwtKey = builder.Configuration["JwtConfig:Key"];
+var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
+    configuredJwtKey is { Length: >= 32 } ? configuredJwtKey : Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(48))));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true, ValidIssuer = builder.Configuration["JwtConfig:Issuer"],
+        ValidateAudience = true, ValidAudience = builder.Configuration["JwtConfig:Audience"],
+        ValidateIssuerSigningKey = true, IssuerSigningKey = signingKey,
+        ValidateLifetime = true, ClockSkew = TimeSpan.FromSeconds(30), RoleClaimType = System.Security.Claims.ClaimTypes.Role
+    };
+});
+builder.Services.AddAuthorization();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<PatientService>();
+builder.Services.AddScoped<StaffService>();
+builder.Services.AddScoped<AppointmentService>();
+builder.Services.AddScoped<ConsultationService>();
+builder.Services.AddScoped<BillingService>();
+builder.Services.AddScoped<DashboardService>();
+builder.Services.AddScoped<UserService>();
 var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();
@@ -31,7 +84,8 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var context = service.GetRequiredService<ApplicationDbContext>();
-        context.Database.Migrate();
+        await context.Database.MigrateAsync();
+        await DatabaseSeeder.SeedAsync(service);
         Console.WriteLine("Database migration completed successfully!");
     }
     catch (Exception ex)
@@ -40,11 +94,11 @@ using (var scope = app.Services.CreateScope())
         log.LogError(ex, "Can't able to create data");
     }
 }
+app.UseMiddleware<ApiExceptionMiddleware>();
 app.MapControllers();
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error");
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
@@ -53,6 +107,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseCors("AngularDev");
 app.UseAuthentication();
 app.UseAuthorization();
 

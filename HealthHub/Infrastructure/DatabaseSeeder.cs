@@ -1,0 +1,48 @@
+using HealthHub.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace HealthHub.Infrastructure;
+
+public static class DatabaseSeeder
+{
+    public static async Task SeedAsync(IServiceProvider services)
+    {
+        var db = services.GetRequiredService<ApplicationDbContext>();
+        var configuration = services.GetRequiredService<IConfiguration>();
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseSeeder");
+
+        var roleNames = new[] { "Admin", "Doctor", "Receptionist", "Billing" };
+        foreach (var roleName in roleNames)
+        {
+            if (!await db.Roles.AnyAsync(role => role.Name == roleName))
+                db.Roles.Add(new Role { Name = roleName });
+        }
+        await db.SaveChangesAsync();
+
+        var username = configuration["Admin:UserName"] ?? "admin";
+        var password = configuration["Admin:Password"];
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            logger.LogWarning("Admin account was not seeded. Set Admin:Password using .NET user-secrets or an environment variable.");
+        }
+        else if (!await db.UserAccounts.AnyAsync(user => user.UserName == username))
+        {
+            var admin = new UserAccount { UserName = username, Email = configuration["Admin:Email"] ?? "admin@hospitalhub.local" };
+            admin.PasswordHash = new PasswordHasher<UserAccount>().HashPassword(admin, password);
+            db.UserAccounts.Add(admin);
+            await db.SaveChangesAsync();
+            db.UserRoles.Add(new UserRole { UserId = admin.Id, RoleId = await db.Roles.Where(role => role.Name == "Admin").Select(role => role.Id).SingleAsync() });
+            await db.SaveChangesAsync();
+        }
+
+        if (!await db.Departments.AnyAsync())
+        {
+            db.Departments.AddRange(
+                new Department { Name = "General Medicine" },
+                new Department { Name = "Pediatrics" },
+                new Department { Name = "Cardiology" });
+            await db.SaveChangesAsync();
+        }
+    }
+}
