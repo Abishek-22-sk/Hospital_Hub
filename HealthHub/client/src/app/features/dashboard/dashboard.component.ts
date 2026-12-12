@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
-import { finalize } from 'rxjs';
+import { finalize, TimeoutError, timeout } from 'rxjs';
 import { Router } from '@angular/router';
 import { NotificationService } from '../../core/services/notification.service';
 import { DashboardData, DashboardService } from './dashboard.service';
@@ -13,7 +13,7 @@ import { DashboardData, DashboardService } from './dashboard.service';
   imports: [CommonModule, MatCardModule, MatIconModule, MatButtonModule],
   template: `
     <header class="page-heading"><div><span class="eyebrow">OVERVIEW</span><h1>Good {{ greeting }}, {{ firstName }}</h1><p>Here is your hospital's activity at a glance.</p></div><span class="today"><mat-icon>calendar_today</mat-icon>{{ today | date:'EEEE, d MMMM' }}</span></header>
-    <nav class="quick-actions"><button mat-stroked-button color="primary" (click)="quick('/patients')"><mat-icon>person_add</mat-icon>New patient</button><button mat-stroked-button color="primary" (click)="quick('/appointments')"><mat-icon>event</mat-icon>Book appointment</button><button mat-stroked-button color="primary" (click)="quick('/billing')"><mat-icon>receipt_long</mat-icon>Create invoice</button></nav>
+    <nav class="quick-actions"><button mat-stroked-button color="primary" (click)="quick('/patients')"><mat-icon aria-hidden="true">person_add</mat-icon>New patient</button><button mat-stroked-button color="primary" (click)="quick('/appointments')"><mat-icon aria-hidden="true">event</mat-icon>Book appointment</button><button mat-stroked-button color="primary" (click)="quick('/billing')"><mat-icon aria-hidden="true">receipt_long</mat-icon>Create invoice</button></nav>
     @if (loading) {
       <section class="kpis">@for (item of [1,2,3,4]; track item) { <div class="skeleton-card"><div class="skeleton-icon"></div><div class="skeleton-line"></div><div class="skeleton-value"></div></div> }</section>
       <div class="skeleton-panel"></div><div class="skeleton-panel small"></div>
@@ -63,9 +63,9 @@ export class DashboardComponent {
 
   load(): void {
     this.loading = true; this.loadError = '';
-    this.service.getDashboard().pipe(finalize(() => this.loading = false)).subscribe({
+    this.service.getDashboard().pipe(timeout({ first: 15000 }), finalize(() => this.loading = false)).subscribe({
       next: value => this.data = value,
-      error: error => { this.data = undefined; this.loadError = this.notifications.errorMessage(error, 'Could not load dashboard data.'); this.notifications.error(this.loadError); }
+      error: error => { this.data = undefined; this.loadError = error instanceof TimeoutError ? 'Dashboard request timed out. Please retry.' : this.notifications.errorMessage(error, 'Could not load dashboard data.'); this.notifications.error(this.loadError); }
     });
   }
 
