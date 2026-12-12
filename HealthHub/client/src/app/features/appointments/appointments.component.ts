@@ -16,6 +16,7 @@ import { environment } from '../../../environments/environment';
 import { DataExportService } from '../../core/services/data-export.service';
 
 interface Lookup { id: number; name: string; }
+interface NurseLookup { id: number; name: string; }
 interface Appointment { id: number; patientName: string; doctorName: string; startsAt: string; endsAt: string; status: string; reason?: string; }
 @Component({ selector: 'app-appointments', standalone: true, imports: [CommonModule, ReactiveFormsModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatProgressSpinnerModule, MatIconModule, MatSelectModule], template: `
   <header><div><h1>Appointments</h1><p>Schedule and track patient visits</p></div><div class="head-actions"><button mat-stroked-button color="primary" (click)="export('xls')">Excel</button><button mat-stroked-button color="primary" (click)="export('pdf')">PDF</button><button mat-flat-button color="primary" (click)="showForm = !showForm">{{ showForm ? 'Back' : 'Book appointment' }}</button></div></header>
@@ -24,6 +25,7 @@ interface Appointment { id: number; patientName: string; doctorName: string; sta
   @if(showForm){<mat-card class="form"><form [formGroup]="form" (ngSubmit)="save()">
     <mat-form-field appearance="outline"><mat-label>Patient *</mat-label><mat-select formControlName="patientId" placeholder="Select a patient">@for(p of patients;track p.id){<mat-option [value]="p.id">{{ p.name }}</mat-option>}</mat-select><mat-error>Select a patient.</mat-error></mat-form-field>
     <mat-form-field appearance="outline"><mat-label>Doctor *</mat-label><mat-select formControlName="doctorId" placeholder="Select a doctor">@for(d of doctors;track d.id){<mat-option [value]="d.id">{{ d.name }}</mat-option>}</mat-select><mat-error>Select a doctor.</mat-error></mat-form-field>
+    <mat-form-field appearance="outline"><mat-label>Assign nurse</mat-label><mat-select formControlName="assignedNurseUserId"><mat-option [value]="null">No nurse assigned</mat-option>@for(n of nurses;track n.id){<mat-option [value]="n.id">{{n.name}}</mat-option>}</mat-select></mat-form-field>
     <mat-form-field appearance="outline"><mat-label>Start date and time *</mat-label><input matInput type="datetime-local" [min]="minDateTime" formControlName="startsAt"><mat-error>Choose a future start time.</mat-error></mat-form-field>
     <mat-form-field appearance="outline"><mat-label>End date and time *</mat-label><input matInput type="datetime-local" [min]="minDateTime" formControlName="endsAt"><mat-error>Choose an end time after the start time.</mat-error></mat-form-field>
     <mat-form-field appearance="outline" class="wide"><mat-label>Reason / notes (optional)</mat-label><input matInput formControlName="reason" placeholder="Add details about the visit"></mat-form-field>
@@ -36,17 +38,17 @@ interface Appointment { id: number; patientName: string; doctorName: string; sta
 export class AppointmentsComponent implements OnInit {
   private readonly http = inject(HttpClient); private readonly fb = inject(FormBuilder); private readonly notices = inject(NotificationService);
   private readonly exports=inject(DataExportService);
-  patients: Lookup[] = []; doctors: Lookup[] = []; appointments: Appointment[] = []; loading = true; loadingLookups = true; saving = false; showForm = false; loadError='';lookupError=''; viewMode:'list'|'day'|'week'|'month'='list';selectedDate=new Date();readonly today=new Date();readonly minDateTime = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
-  readonly form = this.fb.nonNullable.group({ patientId: ['', Validators.required], doctorId: ['', Validators.required], startsAt: ['', Validators.required], endsAt: ['', Validators.required], reason: [''] }, { validators: appointmentRangeValidator });
+  patients: Lookup[] = []; doctors: Lookup[] = []; nurses:NurseLookup[]=[]; appointments: Appointment[] = []; loading = true; loadingLookups = true; saving = false; showForm = false; loadError='';lookupError=''; viewMode:'list'|'day'|'week'|'month'='list';selectedDate=new Date();readonly today=new Date();readonly minDateTime = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+  readonly form = this.fb.group({ patientId: this.fb.nonNullable.control('',Validators.required), doctorId:this.fb.nonNullable.control('',Validators.required), startsAt:this.fb.nonNullable.control('',Validators.required), endsAt:this.fb.nonNullable.control('',Validators.required), reason:this.fb.nonNullable.control(''), assignedNurseUserId:this.fb.control<number|null>(null) }, { validators: appointmentRangeValidator });
   ngOnInit(): void {
     this.loadLookups();
     this.load();
   }
-  loadLookups():void{this.loadingLookups=true;this.lookupError='';forkJoin({patients:this.http.get<{items?:Lookup[];Items?:Lookup[]}>(`${environment.apiUrl}/patients`,{params:{page:1,pageSize:100}}),doctors:this.http.get<Lookup[]>(`${environment.apiUrl}/doctors`)}).pipe(finalize(()=>this.loadingLookups=false)).subscribe({next:x=>{this.patients=x.patients.items??x.patients.Items??[];this.doctors=x.doctors;},error:e=>{this.patients=[];this.doctors=[];this.lookupError=this.notices.errorMessage(e,'Could not load booking options.');this.notices.error(this.lookupError);}});}
+  loadLookups():void{this.loadingLookups=true;this.lookupError='';forkJoin({patients:this.http.get<{items?:Lookup[];Items?:Lookup[]}>(`${environment.apiUrl}/patients`,{params:{page:1,pageSize:100}}),doctors:this.http.get<Lookup[]>(`${environment.apiUrl}/doctors`),nurses:this.http.get<NurseLookup[]>(`${environment.apiUrl}/staff-directory/nurses`)}).pipe(finalize(()=>this.loadingLookups=false)).subscribe({next:x=>{this.patients=x.patients.items??x.patients.Items??[];this.doctors=x.doctors;this.nurses=x.nurses;},error:e=>{this.patients=[];this.doctors=[];this.nurses=[];this.lookupError=this.notices.errorMessage(e,'Could not load booking options.');this.notices.error(this.lookupError);}});}
   load(): void { this.loading=true;this.loadError='';const range=this.range();const params={page:1,pageSize:100,...(range?{from:range.from.toISOString(),to:range.to.toISOString()}:{})}; this.http.get<{items?: Appointment[];Items?:Appointment[]}>(`${environment.apiUrl}/appointments`,{params}).pipe(finalize(()=>this.loading=false)).subscribe({next:x=>this.appointments=x.items??x.Items??[],error:e=>{this.appointments=[];this.loadError=this.notices.errorMessage(e,'Could not load appointments.');this.notices.error(this.loadError);}}); }
   save(): void {
     if(this.form.invalid){this.form.markAllAsTouched();return;} this.saving=true; const value=this.form.getRawValue();
-    this.http.post(`${environment.apiUrl}/appointments`,{...value,patientId:+value.patientId,doctorId:+value.doctorId,startsAt:new Date(value.startsAt).toISOString(),endsAt:new Date(value.endsAt).toISOString()})
+    this.http.post(`${environment.apiUrl}/appointments`,{...value,patientId:+value.patientId,doctorId:+value.doctorId,assignedNurseUserId:value.assignedNurseUserId||null,startsAt:new Date(value.startsAt).toISOString(),endsAt:new Date(value.endsAt).toISOString()})
       .pipe(finalize(()=>this.saving=false)).subscribe({next:()=>{this.showForm=false;this.form.reset();this.notices.success('Appointment booked successfully');this.load();},error:e=>this.notices.error(this.notices.errorMessage(e,'Could not book appointment.'))});
   }
   setView(mode:'list'|'day'|'week'|'month'):void{this.viewMode=mode;this.load();}

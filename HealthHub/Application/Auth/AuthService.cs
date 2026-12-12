@@ -50,6 +50,7 @@ public sealed class AuthService
     private async Task<AuthResponse> IssueTokensAsync(UserAccount user, CancellationToken cancellationToken)
     {
         var roles = user.UserRoles.Select(x => x.Role.Name).ToArray();
+        var permissions = await _db.RolePermissions.Where(item => roles.Contains(item.Role.Name)).Select(item => item.Permission).Distinct().ToArrayAsync(cancellationToken);
         var expiresIn = int.TryParse(_configuration["JwtConfig:TokenValidationMins"], out var minutes) ? minutes : 30;
         var expiresAt = DateTime.UtcNow.AddMinutes(expiresIn);
         var claims = new List<Claim>
@@ -60,6 +61,7 @@ public sealed class AuthService
             new(JwtRegisteredClaimNames.Email, user.Email)
         };
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
+        claims.AddRange(permissions.Select(permission => new Claim("permission", permission)));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(RequireSetting("JwtConfig:Key")));
         var signingCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -74,7 +76,7 @@ public sealed class AuthService
         user.RefreshTokenExpiresAt = DateTime.UtcNow.AddDays(14);
         await _db.SaveChangesAsync(cancellationToken);
 
-        return new AuthResponse(user.UserName, roles, new JwtSecurityTokenHandler().WriteToken(token), refreshToken, expiresIn * 60);
+        return new AuthResponse(user.UserName, roles, permissions, new JwtSecurityTokenHandler().WriteToken(token), refreshToken, expiresIn * 60);
     }
 
     private string RequireSetting(string key) => _configuration[key] is { Length: >= 32 } value

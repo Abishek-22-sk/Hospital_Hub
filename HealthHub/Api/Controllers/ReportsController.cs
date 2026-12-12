@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using HealthHub.Application.Auth;
 
 namespace HealthHub.Controller;
 
@@ -9,7 +10,7 @@ public sealed record CountByName(string Name, int Count);
 public sealed record HospitalReport(DateTime From, DateTime To, IReadOnlyCollection<RevenuePoint> DailyRevenue,
     IReadOnlyCollection<CountByName> DoctorAppointments, IReadOnlyCollection<CountByName> DepartmentAppointments);
 
-[ApiController, Route("api/reports"), Authorize(Roles = "Admin,Billing")]
+[ApiController, Route("api/reports"), Authorize(Policy = PermissionCatalog.ReportsRead)]
 public sealed class ReportsController : ControllerBase
 {
     private readonly ApplicationDbContext _db;

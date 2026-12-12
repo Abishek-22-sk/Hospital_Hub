@@ -10,6 +10,7 @@ using HealthHub.Application.Consultations;
 using HealthHub.Application.Billing;
 using HealthHub.Application.Dashboard;
 using HealthHub.Application.Users;
+using HealthHub.Application.Workflows;
 using HealthHub.Api.Middleware;
 using FluentValidation;
 using FluentValidation.AspNetCore;
@@ -80,7 +81,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ValidateLifetime = true, ClockSkew = TimeSpan.FromSeconds(30), RoleClaimType = System.Security.Claims.ClaimTypes.Role
     };
 });
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in PermissionCatalog.All)
+        options.AddPolicy(permission, policy => policy.RequireClaim("permission", permission));
+});
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<PatientService>();
 builder.Services.AddScoped<StaffService>();
@@ -89,6 +94,7 @@ builder.Services.AddScoped<ConsultationService>();
 builder.Services.AddScoped<BillingService>();
 builder.Services.AddScoped<DashboardService>();
 builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<WorkflowService>();
 var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();

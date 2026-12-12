@@ -46,7 +46,7 @@ public sealed class StaffService
             _ => descending ? query.OrderByDescending(x => x.Name) : query.OrderBy(x => x.Name)
         };
         var items = await query.Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(x => new DoctorDto(x.Id, x.Name, x.Specialization, x.Qualification, x.ConsultationFee, x.Availability, x.DepartmentId, x.Department.Name)).ToArrayAsync(ct);
+            .Select(x => new DoctorDto(x.Id, x.Name, x.Specialization, x.Qualification, x.ConsultationFee, x.Availability, x.DepartmentId, x.Department.Name, x.UserId)).ToArrayAsync(ct);
         return new StaffPageDto<DoctorDto>(items, page, pageSize, total);
     }
 
@@ -59,10 +59,11 @@ public sealed class StaffService
     public async Task<DoctorDto?> SaveDoctorAsync(long? id, DoctorInput input, CancellationToken ct)
     {
         if (!await _db.Departments.AnyAsync(x => x.Id == input.DepartmentId, ct)) return null;
+        if (input.UserId.HasValue && !await _db.UserRoles.AnyAsync(x => x.UserId == input.UserId && x.Role.Name == "Doctor", ct)) return null;
         var entity = id.HasValue ? await _db.Doctors.SingleOrDefaultAsync(x => x.Id == id, ct) : new Doctor();
         if (entity is null) return null;
         entity.Name = input.Name.Trim(); entity.Specialization = input.Specialization.Trim(); entity.Qualification = input.Qualification?.Trim();
-        entity.ConsultationFee = input.ConsultationFee; entity.Availability = input.Availability; entity.DepartmentId = input.DepartmentId;
+        entity.ConsultationFee = input.ConsultationFee; entity.Availability = input.Availability; entity.DepartmentId = input.DepartmentId; entity.UserId = input.UserId;
         if (!id.HasValue) _db.Doctors.Add(entity);
         await _db.SaveChangesAsync(ct);
         await _db.Entry(entity).Reference(x => x.Department).LoadAsync(ct);
@@ -76,5 +77,5 @@ public sealed class StaffService
         entity.IsDeleted = true; await _db.SaveChangesAsync(ct); return true;
     }
 
-    private static DoctorDto ToDto(Doctor x) => new(x.Id, x.Name, x.Specialization, x.Qualification, x.ConsultationFee, x.Availability, x.DepartmentId, x.Department.Name);
+    private static DoctorDto ToDto(Doctor x) => new(x.Id, x.Name, x.Specialization, x.Qualification, x.ConsultationFee, x.Availability, x.DepartmentId, x.Department.Name, x.UserId);
 }

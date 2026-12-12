@@ -13,4 +13,5 @@ public sealed class RefreshRequest
     [Required] public string RefreshToken { get; init; } = "";
 }
 
-public sealed record AuthResponse(string UserName, IReadOnlyCollection<string> Roles, string AccessToken, string RefreshToken, int ExpiresInSeconds);
+public sealed record AuthResponse(string UserName, IReadOnlyCollection<string> Roles, IReadOnlyCollection<string> Permissions,
+    string AccessToken, string RefreshToken, int ExpiresInSeconds);

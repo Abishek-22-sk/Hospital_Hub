@@ -17,5 +17,6 @@ public sealed class DoctorInput
     [Range(0, 1000000)] public decimal ConsultationFee { get; init; }
     public string? Availability { get; init; }
     [Range(1, long.MaxValue)] public long DepartmentId { get; init; }
+    public long? UserId { get; init; }
 }
-public sealed record DoctorDto(long Id, string Name, string Specialization, string? Qualification, decimal ConsultationFee, string? Availability, long DepartmentId, string DepartmentName);
+public sealed record DoctorDto(long Id, string Name, string Specialization, string? Qualification, decimal ConsultationFee, string? Availability, long DepartmentId, string DepartmentName, long? UserId = null);

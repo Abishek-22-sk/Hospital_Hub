@@ -1,6 +1,7 @@
 using HealthHub.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using HealthHub.Application.Auth;
 
 namespace HealthHub.Infrastructure;
 
@@ -12,11 +13,19 @@ public static class DatabaseSeeder
         var configuration = services.GetRequiredService<IConfiguration>();
         var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger("DatabaseSeeder");
 
-        var roleNames = new[] { "Admin", "Doctor", "Receptionist", "Billing" };
+        var roleNames = PermissionCatalog.Defaults.Keys.ToArray();
         foreach (var roleName in roleNames)
         {
             if (!await db.Roles.AnyAsync(role => role.Name == roleName))
                 db.Roles.Add(new Role { Name = roleName });
+        }
+        await db.SaveChangesAsync();
+
+        foreach (var (roleName, permissions) in PermissionCatalog.Defaults)
+        {
+            var role = await db.Roles.SingleAsync(item => item.Name == roleName);
+            var existing = await db.RolePermissions.Where(item => item.RoleId == role.Id).Select(item => item.Permission).ToListAsync();
+            db.RolePermissions.AddRange(permissions.Except(existing).Select(permission => new RolePermission { RoleId = role.Id, Permission = permission }));
         }
         await db.SaveChangesAsync();
 

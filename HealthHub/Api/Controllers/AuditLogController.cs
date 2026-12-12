@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using HealthHub.Application.Auth;
 
 namespace HealthHub.Controller;
 
-[ApiController, Route("api/audit-log"), Authorize(Roles = "Admin")]
+[ApiController, Route("api/audit-log"), Authorize(Policy = PermissionCatalog.AuditRead)]
 public sealed class AuditLogController : ControllerBase
 {
     private readonly ApplicationDbContext _db;

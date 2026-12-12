@@ -31,6 +31,10 @@ namespace HealthHub.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("AssignedNurseUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("assigned_nurse_user_id");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -73,6 +77,9 @@ namespace HealthHub.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_appointments");
+
+                    b.HasIndex("AssignedNurseUserId")
+                        .HasDatabaseName("ix_appointments_assigned_nurse_user_id");
 
                     b.HasIndex("PatientId")
                         .HasDatabaseName("ix_appointments_patient_id");
@@ -223,6 +230,117 @@ namespace HealthHub.Migrations
                     b.ToTable("departments", (string)null);
                 });
 
+            modelBuilder.Entity("HealthHub.Domain.Entities.DispensedItem", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("batch_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<long>("DispensingRecordId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("dispensing_record_id");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<long>("PrescriptionItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("prescription_item_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("unit_price");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dispensed_items");
+
+                    b.HasIndex("BatchId")
+                        .HasDatabaseName("ix_dispensed_items_batch_id");
+
+                    b.HasIndex("DispensingRecordId")
+                        .HasDatabaseName("ix_dispensed_items_dispensing_record_id");
+
+                    b.ToTable("dispensed_items", (string)null);
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.DispensingRecord", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<long>("PharmacistUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pharmacist_user_id");
+
+                    b.Property<long>("PrescriptionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("prescription_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_dispensing_records");
+
+                    b.HasIndex("PharmacistUserId")
+                        .HasDatabaseName("ix_dispensing_records_pharmacist_user_id");
+
+                    b.HasIndex("PrescriptionId")
+                        .HasDatabaseName("ix_dispensing_records_prescription_id");
+
+                    b.ToTable("dispensing_records", (string)null);
+                });
+
             modelBuilder.Entity("HealthHub.Domain.Entities.Doctor", b =>
                 {
                     b.Property<long>("Id")
@@ -275,11 +393,19 @@ namespace HealthHub.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<long?>("UserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_doctors");
 
                     b.HasIndex("DepartmentId")
                         .HasDatabaseName("ix_doctors_department_id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_doctors_user_id");
 
                     b.ToTable("doctors", (string)null);
                 });
@@ -406,6 +532,348 @@ namespace HealthHub.Migrations
                         .HasDatabaseName("ix_invoice_items_invoice_id");
 
                     b.ToTable("invoice_items", (string)null);
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.LaboratoryOrder", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AppointmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("appointment_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("Instructions")
+                        .HasColumnType("text")
+                        .HasColumnName("instructions");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime>("OrderedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ordered_at");
+
+                    b.Property<long>("OrderedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("ordered_by_user_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<string>("TestName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("test_name");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_laboratory_orders");
+
+                    b.HasIndex("OrderedByUserId")
+                        .HasDatabaseName("ix_laboratory_orders_ordered_by_user_id");
+
+                    b.HasIndex("AppointmentId", "Status")
+                        .HasDatabaseName("ix_laboratory_orders_appointment_id_status");
+
+                    b.ToTable("laboratory_orders", (string)null);
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.LaboratoryResult", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CompletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("completed_at");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<long>("EnteredByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("entered_by_user_id");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<long>("LaboratoryOrderId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("laboratory_order_id");
+
+                    b.Property<string>("ReportReference")
+                        .HasColumnType("text")
+                        .HasColumnName("report_reference");
+
+                    b.Property<string>("ResultText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("result_text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_laboratory_results");
+
+                    b.HasIndex("EnteredByUserId")
+                        .HasDatabaseName("ix_laboratory_results_entered_by_user_id");
+
+                    b.HasIndex("LaboratoryOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_laboratory_results_laboratory_order_id");
+
+                    b.ToTable("laboratory_results", (string)null);
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.Medicine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Barcode")
+                        .HasColumnType("text")
+                        .HasColumnName("barcode");
+
+                    b.Property<string>("Brand")
+                        .HasColumnType("text")
+                        .HasColumnName("brand");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<string>("DosageForm")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("dosage_form");
+
+                    b.Property<string>("GenericName")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("generic_name");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("Manufacturer")
+                        .HasColumnType("text")
+                        .HasColumnName("manufacturer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<int>("ReorderLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("reorder_level");
+
+                    b.Property<string>("Strength")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("strength");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_medicines");
+
+                    b.HasIndex("Barcode")
+                        .IsUnique()
+                        .HasDatabaseName("ix_medicines_barcode")
+                        .HasFilter("barcode IS NOT NULL");
+
+                    b.ToTable("medicines", (string)null);
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.MedicineBatch", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("AvailableQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("available_quantity");
+
+                    b.Property<string>("BatchNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("batch_number");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateOnly>("ExpiryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("expiry_date");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<long>("MedicineId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("medicine_id");
+
+                    b.Property<DateOnly>("PurchaseDate")
+                        .HasColumnType("date")
+                        .HasColumnName("purchase_date");
+
+                    b.Property<decimal>("PurchasePrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("purchase_price");
+
+                    b.Property<decimal>("SellingPrice")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("selling_price");
+
+                    b.Property<string>("Supplier")
+                        .HasColumnType("text")
+                        .HasColumnName("supplier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_medicine_batches");
+
+                    b.HasIndex("ExpiryDate")
+                        .HasDatabaseName("ix_medicine_batches_expiry_date");
+
+                    b.HasIndex("MedicineId", "BatchNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_medicine_batches_medicine_id_batch_number");
+
+                    b.ToTable("medicine_batches", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_medicine_batches_available_quantity", "available_quantity >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.NurseVitals", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AppointmentId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("appointment_id");
+
+                    b.Property<string>("AssessmentNotes")
+                        .HasColumnType("text")
+                        .HasColumnName("assessment_notes");
+
+                    b.Property<string>("BloodPressure")
+                        .HasColumnType("text")
+                        .HasColumnName("blood_pressure");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<decimal?>("HeightCm")
+                        .HasColumnType("numeric")
+                        .HasColumnName("height_cm");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<long>("NurseUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("nurse_user_id");
+
+                    b.Property<int?>("PulseBpm")
+                        .HasColumnType("integer")
+                        .HasColumnName("pulse_bpm");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("recorded_at");
+
+                    b.Property<decimal?>("TemperatureCelsius")
+                        .HasColumnType("numeric")
+                        .HasColumnName("temperature_celsius");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<decimal?>("WeightKg")
+                        .HasColumnType("numeric")
+                        .HasColumnName("weight_kg");
+
+                    b.HasKey("Id")
+                        .HasName("pk_nurse_vitals");
+
+                    b.HasIndex("AppointmentId")
+                        .HasDatabaseName("ix_nurse_vitals_appointment_id");
+
+                    b.HasIndex("NurseUserId")
+                        .HasDatabaseName("ix_nurse_vitals_nurse_user_id");
+
+                    b.ToTable("nurse_vitals", (string)null);
                 });
 
             modelBuilder.Entity("HealthHub.Domain.Entities.Patient", b =>
@@ -549,6 +1017,130 @@ namespace HealthHub.Migrations
                     b.ToTable("payments", (string)null);
                 });
 
+            modelBuilder.Entity("HealthHub.Domain.Entities.PharmacyInvoice", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<long>("DispensingRecordId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("dispensing_record_id");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("invoice_number");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<decimal>("Paid")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("paid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("Total")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("total");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pharmacy_invoices");
+
+                    b.HasIndex("DispensingRecordId")
+                        .HasDatabaseName("ix_pharmacy_invoices_dispensing_record_id");
+
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pharmacy_invoices_invoice_number");
+
+                    b.ToTable("pharmacy_invoices", (string)null);
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.PharmacyPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<int>("Method")
+                        .HasColumnType("integer")
+                        .HasColumnName("method");
+
+                    b.Property<DateTime>("PaidAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at");
+
+                    b.Property<long>("PharmacyInvoiceId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pharmacy_invoice_id");
+
+                    b.Property<long>("ReceivedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("received_by_user_id");
+
+                    b.Property<string>("Reference")
+                        .HasColumnType("text")
+                        .HasColumnName("reference");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_pharmacy_payments");
+
+                    b.HasIndex("PharmacyInvoiceId")
+                        .HasDatabaseName("ix_pharmacy_payments_pharmacy_invoice_id");
+
+                    b.HasIndex("ReceivedByUserId")
+                        .HasDatabaseName("ix_pharmacy_payments_received_by_user_id");
+
+                    b.ToTable("pharmacy_payments", (string)null);
+                });
+
             modelBuilder.Entity("HealthHub.Domain.Entities.Prescription", b =>
                 {
                     b.Property<long>("Id")
@@ -570,19 +1162,49 @@ namespace HealthHub.Migrations
                         .HasColumnType("text")
                         .HasColumnName("created_by");
 
+                    b.Property<DateTime?>("FinalizedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("finalized_at");
+
+                    b.Property<long?>("FinalizedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("finalized_by_user_id");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
+                    b.Property<string>("PrescriptionNumber")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("prescription_number");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
+
+                    b.Property<int>("Version")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("version");
 
                     b.HasKey("Id")
                         .HasName("pk_prescriptions");
 
                     b.HasIndex("ConsultationId")
                         .HasDatabaseName("ix_prescriptions_consultation_id");
+
+                    b.HasIndex("FinalizedByUserId")
+                        .HasDatabaseName("ix_prescriptions_finalized_by_user_id");
+
+                    b.HasIndex("PrescriptionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ix_prescriptions_prescription_number");
 
                     b.ToTable("prescriptions", (string)null);
                 });
@@ -614,14 +1236,30 @@ namespace HealthHub.Migrations
                         .HasColumnType("text")
                         .HasColumnName("duration");
 
+                    b.Property<string>("FoodInstruction")
+                        .HasColumnType("text")
+                        .HasColumnName("food_instruction");
+
                     b.Property<string>("Frequency")
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("frequency");
 
+                    b.Property<string>("GenericName")
+                        .HasColumnType("text")
+                        .HasColumnName("generic_name");
+
+                    b.Property<string>("Instructions")
+                        .HasColumnType("text")
+                        .HasColumnName("instructions");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
+
+                    b.Property<bool>("IsDiscontinued")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_discontinued");
 
                     b.Property<string>("Medicine")
                         .IsRequired()
@@ -631,6 +1269,20 @@ namespace HealthHub.Migrations
                     b.Property<long>("PrescriptionId")
                         .HasColumnType("bigint")
                         .HasColumnName("prescription_id");
+
+                    b.Property<int>("Quantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Route")
+                        .HasColumnType("text")
+                        .HasColumnName("route");
+
+                    b.Property<string>("Strength")
+                        .HasColumnType("text")
+                        .HasColumnName("strength");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -642,7 +1294,136 @@ namespace HealthHub.Migrations
                     b.HasIndex("PrescriptionId")
                         .HasDatabaseName("ix_prescription_items_prescription_id");
 
-                    b.ToTable("prescription_items", (string)null);
+                    b.ToTable("prescription_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_prescription_items_quantity", "quantity > 0");
+                        });
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.PrescriptionModificationRequest", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text")
+                        .HasColumnName("created_by");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<long>("PharmacistUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pharmacist_user_id");
+
+                    b.Property<long>("PrescriptionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("prescription_id");
+
+                    b.Property<long>("PrescriptionItemId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("prescription_item_id");
+
+                    b.Property<string>("ProposedAlternative")
+                        .HasColumnType("text")
+                        .HasColumnName("proposed_alternative");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ReviewNote")
+                        .HasColumnType("text")
+                        .HasColumnName("review_note");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<long?>("ReviewedByUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reviewed_by_user_id");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer")
+                        .HasColumnName("status");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prescription_modification_requests");
+
+                    b.HasIndex("PharmacistUserId")
+                        .HasDatabaseName("ix_prescription_modification_requests_pharmacist_user_id");
+
+                    b.HasIndex("PrescriptionId")
+                        .HasDatabaseName("ix_prescription_modification_requests_prescription_id");
+
+                    b.HasIndex("PrescriptionItemId")
+                        .HasDatabaseName("ix_prescription_modification_requests_prescription_item_id");
+
+                    b.HasIndex("ReviewedByUserId")
+                        .HasDatabaseName("ix_prescription_modification_requests_reviewed_by_user_id");
+
+                    b.ToTable("prescription_modification_requests", (string)null);
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.PrescriptionVersion", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("change_reason");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("changed_by");
+
+                    b.Property<long>("PrescriptionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("prescription_id");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot_json");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id")
+                        .HasName("pk_prescription_versions");
+
+                    b.HasIndex("PrescriptionId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_prescription_versions_prescription_id_version");
+
+                    b.ToTable("prescription_versions", (string)null);
                 });
 
             modelBuilder.Entity("HealthHub.Domain.Entities.Role", b =>
@@ -683,6 +1464,69 @@ namespace HealthHub.Migrations
                         .HasDatabaseName("ix_roles_name");
 
                     b.ToTable("roles", (string)null);
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.RolePermission", b =>
+                {
+                    b.Property<long>("RoleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("role_id");
+
+                    b.Property<string>("Permission")
+                        .HasColumnType("text")
+                        .HasColumnName("permission");
+
+                    b.HasKey("RoleId", "Permission")
+                        .HasName("pk_role_permissions");
+
+                    b.ToTable("role_permissions", (string)null);
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.StockMovement", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ActorUserId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("batch_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("MovementType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("movement_type");
+
+                    b.Property<int>("QuantityDelta")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity_delta");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id")
+                        .HasName("pk_stock_movements");
+
+                    b.HasIndex("ActorUserId")
+                        .HasDatabaseName("ix_stock_movements_actor_user_id");
+
+                    b.HasIndex("BatchId", "CreatedAt")
+                        .HasDatabaseName("ix_stock_movements_batch_id_created_at");
+
+                    b.ToTable("stock_movements", (string)null);
                 });
 
             modelBuilder.Entity("HealthHub.Domain.Entities.UserAccount", b =>
@@ -824,6 +1668,12 @@ namespace HealthHub.Migrations
 
             modelBuilder.Entity("HealthHub.Domain.Entities.Appointment", b =>
                 {
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedNurseUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_appointments_user_accounts_assigned_nurse_user_id");
+
                     b.HasOne("HealthHub.Domain.Entities.Doctor", "Doctor")
                         .WithMany()
                         .HasForeignKey("DoctorId")
@@ -855,6 +1705,46 @@ namespace HealthHub.Migrations
                     b.Navigation("Appointment");
                 });
 
+            modelBuilder.Entity("HealthHub.Domain.Entities.DispensedItem", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.MedicineBatch", "Batch")
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispensed_items_medicine_batches_batch_id");
+
+                    b.HasOne("HealthHub.Domain.Entities.DispensingRecord", "DispensingRecord")
+                        .WithMany("Items")
+                        .HasForeignKey("DispensingRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispensed_items_dispensing_records_dispensing_record_id");
+
+                    b.Navigation("Batch");
+
+                    b.Navigation("DispensingRecord");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.DispensingRecord", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("PharmacistUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispensing_records_user_accounts_pharmacist_user_id");
+
+                    b.HasOne("HealthHub.Domain.Entities.Prescription", "Prescription")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_dispensing_records_prescriptions_prescription_id");
+
+                    b.Navigation("Prescription");
+                });
+
             modelBuilder.Entity("HealthHub.Domain.Entities.Doctor", b =>
                 {
                     b.HasOne("HealthHub.Domain.Entities.Department", "Department")
@@ -864,7 +1754,15 @@ namespace HealthHub.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_doctors_departments_department_id");
 
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_doctors_user_accounts_user_id");
+
                     b.Navigation("Department");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("HealthHub.Domain.Entities.Invoice", b =>
@@ -891,6 +1789,75 @@ namespace HealthHub.Migrations
                     b.Navigation("Invoice");
                 });
 
+            modelBuilder.Entity("HealthHub.Domain.Entities.LaboratoryOrder", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_laboratory_orders_appointments_appointment_id");
+
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OrderedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_laboratory_orders_user_accounts_ordered_by_user_id");
+
+                    b.Navigation("Appointment");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.LaboratoryResult", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("EnteredByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_laboratory_results_user_accounts_entered_by_user_id");
+
+                    b.HasOne("HealthHub.Domain.Entities.LaboratoryOrder", "LaboratoryOrder")
+                        .WithOne("Result")
+                        .HasForeignKey("HealthHub.Domain.Entities.LaboratoryResult", "LaboratoryOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_laboratory_results_laboratory_orders_laboratory_order_id");
+
+                    b.Navigation("LaboratoryOrder");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.MedicineBatch", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.Medicine", "Medicine")
+                        .WithMany("Batches")
+                        .HasForeignKey("MedicineId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_medicine_batches_medicines_medicine_id");
+
+                    b.Navigation("Medicine");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.NurseVitals", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_nurse_vitals_appointments_appointment_id");
+
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("NurseUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_nurse_vitals_user_accounts_nurse_user_id");
+
+                    b.Navigation("Appointment");
+                });
+
             modelBuilder.Entity("HealthHub.Domain.Entities.Payment", b =>
                 {
                     b.HasOne("HealthHub.Domain.Entities.Invoice", "Invoice")
@@ -903,6 +1870,37 @@ namespace HealthHub.Migrations
                     b.Navigation("Invoice");
                 });
 
+            modelBuilder.Entity("HealthHub.Domain.Entities.PharmacyInvoice", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.DispensingRecord", "DispensingRecord")
+                        .WithMany()
+                        .HasForeignKey("DispensingRecordId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pharmacy_invoices_dispensing_records_dispensing_record_id");
+
+                    b.Navigation("DispensingRecord");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.PharmacyPayment", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.PharmacyInvoice", "PharmacyInvoice")
+                        .WithMany("Payments")
+                        .HasForeignKey("PharmacyInvoiceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_pharmacy_payments_pharmacy_invoices_pharmacy_invoice_id");
+
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ReceivedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pharmacy_payments_user_accounts_received_by_user_id");
+
+                    b.Navigation("PharmacyInvoice");
+                });
+
             modelBuilder.Entity("HealthHub.Domain.Entities.Prescription", b =>
                 {
                     b.HasOne("HealthHub.Domain.Entities.Consultation", "Consultation")
@@ -911,6 +1909,12 @@ namespace HealthHub.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_prescriptions_consultations_consultation_id");
+
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("FinalizedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_prescriptions_user_accounts_finalized_by_user_id");
 
                     b.Navigation("Consultation");
                 });
@@ -925,6 +1929,83 @@ namespace HealthHub.Migrations
                         .HasConstraintName("fk_prescription_items_prescriptions_prescription_id");
 
                     b.Navigation("Prescription");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.PrescriptionModificationRequest", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("PharmacistUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_prescription_modification_requests_user_accounts_pharmacist");
+
+                    b.HasOne("HealthHub.Domain.Entities.Prescription", "Prescription")
+                        .WithMany("ModificationRequests")
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_prescription_modification_requests_prescriptions_prescripti");
+
+                    b.HasOne("HealthHub.Domain.Entities.PrescriptionItem", "PrescriptionItem")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_prescription_modification_requests_prescription_items_presc");
+
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_prescription_modification_requests_user_accounts_reviewed_b");
+
+                    b.Navigation("Prescription");
+
+                    b.Navigation("PrescriptionItem");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.PrescriptionVersion", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.Prescription", "Prescription")
+                        .WithMany("Versions")
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_prescription_versions_prescriptions_prescription_id");
+
+                    b.Navigation("Prescription");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.RolePermission", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.Role", "Role")
+                        .WithMany("Permissions")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_role_permissions_roles_role_id");
+
+                    b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.StockMovement", b =>
+                {
+                    b.HasOne("HealthHub.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_user_accounts_actor_user_id");
+
+                    b.HasOne("HealthHub.Domain.Entities.MedicineBatch", "Batch")
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_stock_movements_medicine_batches_batch_id");
+
+                    b.Navigation("Batch");
                 });
 
             modelBuilder.Entity("HealthHub.Domain.Entities.UserRole", b =>
@@ -977,6 +2058,11 @@ namespace HealthHub.Migrations
                     b.Navigation("Doctors");
                 });
 
+            modelBuilder.Entity("HealthHub.Domain.Entities.DispensingRecord", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("HealthHub.Domain.Entities.Invoice", b =>
                 {
                     b.Navigation("Items");
@@ -984,13 +2070,34 @@ namespace HealthHub.Migrations
                     b.Navigation("Payments");
                 });
 
+            modelBuilder.Entity("HealthHub.Domain.Entities.LaboratoryOrder", b =>
+                {
+                    b.Navigation("Result");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.Medicine", b =>
+                {
+                    b.Navigation("Batches");
+                });
+
+            modelBuilder.Entity("HealthHub.Domain.Entities.PharmacyInvoice", b =>
+                {
+                    b.Navigation("Payments");
+                });
+
             modelBuilder.Entity("HealthHub.Domain.Entities.Prescription", b =>
                 {
                     b.Navigation("Items");
+
+                    b.Navigation("ModificationRequests");
+
+                    b.Navigation("Versions");
                 });
 
             modelBuilder.Entity("HealthHub.Domain.Entities.Role", b =>
                 {
+                    b.Navigation("Permissions");
+
                     b.Navigation("UserRoles");
                 });
 

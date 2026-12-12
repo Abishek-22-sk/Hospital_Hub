@@ -80,6 +80,6 @@ public sealed class CreateUserInputValidator : AbstractValidator<CreateUserInput
         RuleFor(x => x.UserName).NotEmpty().MaximumLength(100);
         RuleFor(x => x.Email).NotEmpty().EmailAddress();
         RuleFor(x => x.Password).NotEmpty().MinimumLength(12).MaximumLength(200);
-        RuleFor(x => x.Role).Must(role => new[] { "Admin", "Doctor", "Receptionist", "Billing" }.Contains(role));
+        RuleFor(x => x.Role).Must(PermissionCatalog.Defaults.ContainsKey);
     }
 }

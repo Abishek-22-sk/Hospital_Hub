@@ -44,9 +44,13 @@ export class AppShellComponent {
     { label: 'Consultations', path: '/consultations', icon: 'medical_information', roles: ['Admin', 'Doctor'] },
     { label: 'Billing', path: '/billing', icon: 'receipt_long', roles: ['Admin', 'Billing', 'Receptionist'] },
     { label: 'Users', path: '/users', icon: 'manage_accounts', roles: ['Admin'] },
+    { label: 'Access control', path: '/access-control', icon: 'admin_panel_settings', roles: ['Admin'] },
     { label: 'Reports', path: '/reports', icon: 'analytics', roles: ['Admin', 'Billing'] },
     { label: 'Audit log', path: '/audit-log', icon: 'history', roles: ['Admin'] },
-    { label: 'Settings', path: '/settings', icon: 'settings' }
+    { label: 'Settings', path: '/settings', icon: 'settings' },
+    { label: 'Nursing', path: '/nursing', icon: 'monitor_heart', roles: ['Admin', 'Nurse'] },
+    { label: 'Pharmacy', path: '/pharmacy', icon: 'medication', roles: ['Admin', 'Pharmacist'] },
+    { label: 'Laboratory', path: '/laboratory', icon: 'biotech', roles: ['Admin', 'Laboratory Technician'] }
   ];
   logout(): void { this.auth.logout(); void this.router.navigate(['/login']); }
   openSettings():void{void this.router.navigate(['/settings']);}
