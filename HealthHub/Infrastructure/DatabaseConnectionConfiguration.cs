@@ -40,6 +40,10 @@ public static class DatabaseConnectionConfiguration
                 "ConnectionStrings:DefaultConnection must include Database and Username values.");
         }
 
+        if (connection.KeepAlive == 0) connection.KeepAlive = 30;
+        if (connection.MinPoolSize == 0) connection.MinPoolSize = 1;
+        if (connection.Timeout == 15) connection.Timeout = 30;
+
         return connection;
     }
 }

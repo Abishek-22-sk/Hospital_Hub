@@ -9,7 +9,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   const token = auth.token();
   const authorized = token ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : request;
-  const send = (outgoing: typeof authorized) => next(outgoing).pipe(timeout({ first: 30_000 }));
+  // Angular's HTTP event stream emits `Sent` immediately. A `first` timeout
+  // therefore never catches a request that stalls after it was sent. `each`
+  // keeps the request bounded so form saving states always settle on a dead API.
+  const send = (outgoing: typeof authorized) => next(outgoing).pipe(timeout({ each: 30_000 }));
   if (request.url.includes('/auth/login') || request.url.includes('/auth/refresh')) return send(authorized);
   return send(authorized).pipe(catchError((error: unknown) => {
     if (!(error instanceof HttpErrorResponse) || error.status !== 401 || !localStorage.getItem('refreshToken')) return throwError(() => error);

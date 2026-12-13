@@ -1,25 +1,129 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { finalize } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { NotificationService } from '../core/services/notification.service';
 
-interface RolePermissions {name:string;permissions:string[];}
-interface PermissionResponse {roles:RolePermissions[];availablePermissions:string[];}
-@Component({selector:'app-access-control',standalone:true,imports:[CommonModule,MatButtonModule,MatCardModule],template:`
-<header><div><span class="eyebrow">ADMINISTRATION</span><h1>Role permissions</h1><p>Control which API-backed capabilities each staff role can access.</p></div><button mat-stroked-button color="primary" (click)="load()">Reload</button></header>
-@if(loading){<mat-card class="state">Loading permissions…</mat-card>}@else if(error){<mat-card class="state error">{{error}}<button mat-stroked-button (click)="load()">Retry</button></mat-card>}@else{
-<mat-card class="editor"><label class="role">Role<select [value]="selectedRole" (change)="selectRole($any($event.target).value)">@for(role of roles;track role.name){<option [value]="role.name">{{role.name}}</option>}</select></label><p>Changes affect new sign-ins and refreshes. Existing access tokens keep their claims until they expire.</p><div class="permissions">@for(permission of available;track permission){<label><input type="checkbox" [checked]="selected.has(permission)" (change)="toggle(permission,$any($event.target).checked)"><span>{{permission}}</span></label>}</div><button mat-flat-button color="primary" [disabled]="saving" (click)="save()">{{saving?'Saving…':'Save role permissions'}}</button></mat-card>}
-`,styles:[`header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px}.eyebrow{font-size:11px;letter-spacing:.13em;color:var(--accent-strong);font-weight:700}h1{font-size:28px;margin:5px 0}header p,.editor>p{color:var(--muted);margin:0 0 16px}.editor{padding:22px;border-radius:14px}.role{display:grid;gap:8px;max-width:360px;font-weight:600}.role select{height:44px;border:1px solid var(--border);border-radius:8px;padding:0 10px;background:var(--surface);color:var(--ink);font:inherit}.permissions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 22px}.permissions label{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid var(--border);border-radius:9px;font-size:13px}.permissions input{accent-color:var(--accent-strong)}.state{padding:24px;display:flex;align-items:center;justify-content:center;gap:10px}.error{color:var(--danger)}@media(max-width:800px){.permissions{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:550px){header{align-items:flex-start;flex-direction:column;gap:10px}.permissions{grid-template-columns:1fr}}`]})
+interface RolePermissions { name: string; permissions: string[]; }
+interface PermissionResponse { roles: RolePermissions[]; availablePermissions: string[]; }
+
+@Component({
+  selector: 'app-access-control',
+  standalone: true,
+  imports: [CommonModule, MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule],
+  template: `
+    <header class="page-heading">
+      <div>
+        <span class="eyebrow">ADMINISTRATION</span>
+        <h1>Role permissions</h1>
+        <p>Control which API-backed capabilities each staff role can access.</p>
+      </div>
+      <div class="head-actions">
+        @if (loading()) { <span class="sync-pill">Syncing…</span> }
+        <button mat-stroked-button color="primary" (click)="load()">Reload</button>
+      </div>
+    </header>
+    @if (error()) {
+      <div class="inline-banner"><span>{{ error() }}</span><button mat-stroked-button color="primary" (click)="load()">Retry</button></div>
+    }
+    <mat-card class="editor">
+      <mat-form-field appearance="outline" class="role" subscriptSizing="dynamic">
+        <mat-label>Role</mat-label>
+        <mat-select [value]="selectedRole()" (selectionChange)="selectRole($event.value)">
+          @for (role of roles(); track role.name) {
+            <mat-option [value]="role.name">{{ role.name }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <p class="hint">Changes affect new sign-ins and refreshes. Existing access tokens keep their claims until they expire.</p>
+      <div class="permissions">
+        @for (permission of available(); track permission) {
+          <label class="perm-card" [class.checked]="selected().has(permission)">
+            <input type="checkbox" [checked]="selected().has(permission)" (change)="toggle(permission, $any($event.target).checked)">
+            <span>{{ permission }}</span>
+          </label>
+        }
+      </div>
+      <div class="editor-actions">
+        <button mat-flat-button color="primary" [disabled]="saving() || !selectedRole()" (click)="save()">{{ saving() ? 'Saving…' : 'Save role permissions' }}</button>
+      </div>
+    </mat-card>
+  `,
+  styles: [`
+    h1{font-size:30px;margin:6px 0 4px;color:var(--ink);letter-spacing:-.03em}
+    .page-heading p,.hint{color:var(--muted);margin:0;font-size:14px}
+    .head-actions{display:flex;align-items:center;gap:10px}
+    .sync-pill{font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--mint);color:var(--teal-strong);border:1px solid var(--border)}
+    .inline-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--danger);border-radius:10px;color:var(--danger);margin-bottom:14px;font-size:13px;background:var(--surface)}
+    .hint{margin-top:12px}
+    .editor{padding:24px!important}
+    .role{width:min(360px,100%)}
+    .permissions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0 24px;min-height:120px}
+    .perm-card{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;font-size:13px;color:var(--ink);background:var(--surface-subtle);cursor:pointer;transition:border-color .16s,background .16s}
+    .perm-card:hover{background:var(--hover-bg)}
+    .perm-card.checked{border-color:var(--accent-strong);background:var(--mint);color:var(--teal-strong);font-weight:600}
+    .perm-card input{accent-color:var(--accent-strong)}
+    .editor-actions{display:flex;justify-content:flex-end;padding-top:14px;border-top:1px solid var(--border)}
+    @media(max-width:850px){.permissions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:550px){.permissions{grid-template-columns:1fr}}
+  `]
+})
 export class AccessControlComponent implements OnInit {
-  private readonly http=inject(HttpClient);private readonly notices=inject(NotificationService);
-  roles:RolePermissions[]=[];available:string[]=[];selectedRole='';selected=new Set<string>();loading=true;saving=false;error='';
-  ngOnInit():void{this.load();}
-  load():void{this.loading=true;this.error='';this.http.get<PermissionResponse>(`${environment.apiUrl}/users/roles/permissions`).pipe(finalize(()=>this.loading=false)).subscribe({next:r=>{this.roles=r.roles;this.available=r.availablePermissions;if(!this.selectedRole)this.selectedRole=this.roles[0]?.name??'';this.selectRole(this.selectedRole);},error:e=>this.error=this.notices.errorMessage(e,'Could not load role permissions.')});}
-  selectRole(name:string):void{this.selectedRole=name;this.selected=new Set(this.roles.find(role=>role.name===name)?.permissions??[]);}
-  toggle(permission:string,checked:boolean):void{if(checked)this.selected.add(permission);else this.selected.delete(permission);}
-  save():void{this.saving=true;this.http.put(`${environment.apiUrl}/users/roles/${encodeURIComponent(this.selectedRole)}/permissions`,[...this.selected]).pipe(finalize(()=>this.saving=false)).subscribe({next:()=>{this.notices.success('Role permissions saved');this.load();},error:e=>this.notices.error(this.notices.errorMessage(e,'Could not save role permissions.'))});}
+  private readonly http = inject(HttpClient);
+  private readonly notices = inject(NotificationService);
+
+  readonly roles = signal<RolePermissions[]>([]);
+  readonly available = signal<string[]>([]);
+  readonly selectedRole = signal('');
+  readonly selected = signal(new Set<string>());
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal('');
+
+  ngOnInit(): void { this.load(); }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set('');
+    this.http.get<PermissionResponse>(`${environment.apiUrl}/users/roles/permissions`)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: r => {
+          this.roles.set(r.roles);
+          this.available.set(r.availablePermissions);
+          const current = this.selectedRole() || r.roles[0]?.name || '';
+          this.selectRole(current);
+        },
+        error: e => this.error.set(this.notices.errorMessage(e, 'Could not load role permissions.'))
+      });
+  }
+
+  selectRole(name: string): void {
+    this.selectedRole.set(name);
+    this.selected.set(new Set(this.roles().find(role => role.name === name)?.permissions ?? []));
+  }
+
+  toggle(permission: string, checked: boolean): void {
+    this.selected.update(set => {
+      const next = new Set(set);
+      if (checked) next.add(permission);
+      else next.delete(permission);
+      return next;
+    });
+  }
+
+  save(): void {
+    this.saving.set(true);
+    this.http.put(`${environment.apiUrl}/users/roles/${encodeURIComponent(this.selectedRole())}/permissions`, [...this.selected()])
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: () => { this.notices.success('Role permissions saved'); this.load(); },
+        error: e => this.notices.error(this.notices.errorMessage(e, 'Could not save role permissions.'))
+      });
+  }
 }

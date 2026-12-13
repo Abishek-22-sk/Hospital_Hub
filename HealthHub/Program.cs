@@ -38,7 +38,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(option => option
     .UseNpgsql(databaseConnection.ConnectionString)
     .UseSnakeCaseNamingConvention());
 builder.Services.AddCors(options => options.AddPolicy("AngularDev", policy =>
-    policy.WithOrigins("http://localhost:4200").AllowAnyHeader().AllowAnyMethod()));
+    policy.WithOrigins("http://localhost:4200", "http://127.0.0.1:4200").AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()))
     .ConfigureApiBehaviorOptions(options => options.InvalidModelStateResponseFactory = context =>
@@ -116,15 +116,14 @@ using (var scope = app.Services.CreateScope())
     }
 }
 app.UseMiddleware<ApiExceptionMiddleware>();
-app.MapControllers();
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
+    app.UseHttpsRedirection();
 }
 
-app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
@@ -132,6 +131,7 @@ app.UseCors("AngularDev");
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapControllers();
 app.MapRazorPages();
 
 app.Run();

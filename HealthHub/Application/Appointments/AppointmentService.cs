@@ -32,7 +32,9 @@ public sealed class AppointmentService
     public async Task<(AppointmentDto? Appointment, string? Error)> CreateAsync(AppointmentInput input, CancellationToken ct)
     {
         if (input.EndsAt <= input.StartsAt) return (null, "Appointment end must be after its start.");
-        if (!await _db.Patients.AnyAsync(x => x.Id == input.PatientId, ct) || !await _db.Doctors.AnyAsync(x => x.Id == input.DoctorId, ct))
+        var patientName = await _db.Patients.AsNoTracking().Where(x => x.Id == input.PatientId).Select(x => x.Name).SingleOrDefaultAsync(ct);
+        var doctorName = await _db.Doctors.AsNoTracking().Where(x => x.Id == input.DoctorId).Select(x => x.Name).SingleOrDefaultAsync(ct);
+        if (patientName is null || doctorName is null)
             return (null, "Patient or doctor was not found.");
         if (input.AssignedNurseUserId.HasValue && !await _db.UserRoles.AnyAsync(x => x.UserId == input.AssignedNurseUserId && x.Role.Name == "Nurse", ct)) return (null, "Assigned nurse account was not found.");
         await using var transaction = await _db.Database.BeginTransactionAsync(ct);
@@ -44,7 +46,7 @@ public sealed class AppointmentService
         _db.Appointments.Add(entity);
         try { await _db.SaveChangesAsync(ct); await transaction.CommitAsync(ct); }
         catch (DbUpdateException) { return (null, "Doctor already has an appointment at this start time."); }
-        return (await GetAsync(entity.Id, ct), null);
+        return (new AppointmentDto(entity.Id, entity.PatientId, patientName, entity.DoctorId, doctorName, entity.StartsAt, entity.EndsAt, entity.Status, entity.Reason, entity.AssignedNurseUserId), null);
     }
 
     public async Task<(AppointmentDto? Appointment, string? Error)> RescheduleAsync(long id, AppointmentInput input, CancellationToken ct)

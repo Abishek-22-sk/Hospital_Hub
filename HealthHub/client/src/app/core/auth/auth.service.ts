@@ -10,9 +10,13 @@ export class AuthService {
   private readonly access = signal<string | null>(localStorage.getItem('accessToken'));
   private readonly roleList = signal<string[]>(JSON.parse(localStorage.getItem('roles') ?? '[]'));
   private readonly permissionList = signal<string[]>(JSON.parse(localStorage.getItem('permissions') ?? '[]'));
+  private readonly displayNameSignal = signal<string>(localStorage.getItem('userName') ?? 'Staff');
+  private readonly avatarSignal = signal<string>(localStorage.getItem('hospitalHub.avatar') ?? '');
   readonly isAuthenticated = computed(() => !!this.access());
   readonly roles = this.roleList.asReadonly();
   readonly permissions = this.permissionList.asReadonly();
+  readonly userName = this.displayNameSignal.asReadonly();
+  readonly avatar = this.avatarSignal.asReadonly();
   constructor(private readonly http: HttpClient) {}
   token(): string | null { return this.access(); }
   login(userName: string, password: string): Observable<AuthResponse> {
@@ -29,10 +33,35 @@ export class AuthService {
     this.http.post(`${environment.apiUrl}/auth/logout`, {}).subscribe({ error: () => undefined });
     this.clear();
   }
-  clear(): void { localStorage.removeItem('accessToken'); localStorage.removeItem('refreshToken'); localStorage.removeItem('roles'); localStorage.removeItem('permissions'); localStorage.removeItem('userName'); this.access.set(null); this.roleList.set([]); this.permissionList.set([]); }
+  updateProfileDisplay(displayName: string, avatarDataUrl: string): void {
+    localStorage.setItem('userName', displayName);
+    if (avatarDataUrl) localStorage.setItem('hospitalHub.avatar', avatarDataUrl);
+    else localStorage.removeItem('hospitalHub.avatar');
+    this.displayNameSignal.set(displayName);
+    this.avatarSignal.set(avatarDataUrl);
+  }
+  clear(): void {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('roles');
+    localStorage.removeItem('permissions');
+    localStorage.removeItem('userName');
+    localStorage.removeItem('hospitalHub.avatar');
+    this.access.set(null);
+    this.roleList.set([]);
+    this.permissionList.set([]);
+    this.displayNameSignal.set('Staff');
+    this.avatarSignal.set('');
+  }
   private store(value: AuthResponse): void {
-    localStorage.setItem('accessToken', value.accessToken); localStorage.setItem('refreshToken', value.refreshToken);
+    localStorage.setItem('accessToken', value.accessToken);
+    localStorage.setItem('refreshToken', value.refreshToken);
     localStorage.setItem('userName', value.userName);
-    localStorage.setItem('roles', JSON.stringify(value.roles)); localStorage.setItem('permissions', JSON.stringify(value.permissions ?? [])); this.access.set(value.accessToken); this.roleList.set(value.roles); this.permissionList.set(value.permissions ?? []);
+    localStorage.setItem('roles', JSON.stringify(value.roles));
+    localStorage.setItem('permissions', JSON.stringify(value.permissions ?? []));
+    this.access.set(value.accessToken);
+    this.roleList.set(value.roles);
+    this.permissionList.set(value.permissions ?? []);
+    this.displayNameSignal.set(value.userName);
   }
 }
